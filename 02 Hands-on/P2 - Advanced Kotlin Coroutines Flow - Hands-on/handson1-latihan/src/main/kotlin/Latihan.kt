@@ -16,14 +16,21 @@ suspend fun fetchUserPosts(userId: String): List<String> {
 }
 
 fun main() = runBlocking {
-    // TODO 1: Jalankan fetchUserProfile dan fetchUserPosts secara PARALEL dengan async
-    // TODO 2: Tunggu kedua hasil dengan await(), lalu tampilkan dengan println
-    // TODO 3: Ukur waktu eksekusi (harus mendekati 1000ms, bukan 1800ms)
-
     val startTime = System.currentTimeMillis()
 
-    // Kode kamu di sini...
+    // TODO 1 (selesai): kedua fetch dijalankan PARALEL dengan async.
+    // Keduanya langsung dijalankan bersamaan, tidak saling menunggu.
+    val profileDeferred = async { fetchUserProfile("123") }
+    val postsDeferred = async { fetchUserPosts("123") }
+
+    // TODO 2 (selesai): tunggu kedua hasil dengan await(), lalu tampilkan.
+    val profile = profileDeferred.await()
+    val posts = postsDeferred.await()
+    println(profile)
+    println("Posts: $posts")
 
     val endTime = System.currentTimeMillis()
+    // TODO 3 (selesai): waktu eksekusi mendekati 1000ms (durasi fetch TERLAMA),
+    // bukan 1800ms (1000 + 800) seperti jika dijalankan sequential.
     println("Waktu: ${endTime - startTime}ms")
 }

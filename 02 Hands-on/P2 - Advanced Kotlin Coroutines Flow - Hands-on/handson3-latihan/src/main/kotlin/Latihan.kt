@@ -4,27 +4,27 @@ import kotlinx.coroutines.flow.*
 // Hands-on 3: StateFlow untuk Counter
 // Tugas: Implementasikan counter sederhana menggunakan StateFlow.
 // Counter harus bisa increment, decrement, dan reset.
-//
-// CATATAN: File ini belum bisa dijalankan sampai kamu melengkapi
-// semua TODO di bawah — itu normal untuk latihan ini!
 
 class CounterManager {
-    // TODO: Buat MutableStateFlow dengan nilai awal 0
-    // private val _count = ???
+    // MutableStateFlow internal — satu-satunya yang boleh diubah,
+    // dan hanya bisa disentuh lewat fungsi di kelas ini.
+    private val _count = MutableStateFlow(0)
 
-    // TODO: Expose sebagai StateFlow (read-only)
-    // val count: StateFlow<Int> = ???
+    // Expose ke luar sebagai StateFlow read-only lewat asStateFlow(),
+    // supaya pihak luar tidak bisa mengubah nilainya langsung.
+    val count: StateFlow<Int> = _count.asStateFlow()
 
     fun increment() {
-        // TODO: Tambah nilai count
+        _count.value += 1
     }
 
     fun decrement() {
-        // TODO: Kurangi nilai count (minimum 0)
+        // Minimum 0: hanya dikurangi kalau nilainya masih di atas 0.
+        if (_count.value > 0) _count.value -= 1
     }
 
     fun reset() {
-        // TODO: Reset ke 0
+        _count.value = 0
     }
 }
 
