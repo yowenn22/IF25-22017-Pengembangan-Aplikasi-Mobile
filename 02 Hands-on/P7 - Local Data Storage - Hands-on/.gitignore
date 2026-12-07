@@ -9,6 +9,8 @@ local.properties
 captures/
 .cxx/
 
-# Solusi hands-on (jawaban) — tidak ikut di-commit, mahasiswa hanya dapat soal latihan
-solusi/
-*-solusi/
+# Catatan Minggu 7: dua baris di bawah ini SENGAJA dihapus dari template
+# dosen. App.kt mengimpor com.itera.pam.p7.solusi.*, jadi folder solusi/
+# wajib ikut di-commit; kalau diabaikan, clone baru tidak bisa di-build
+# (Unresolved reference: solusi). Polanya sama seperti di P6, yang juga
+# menghapus baris ini di commit Minggu 6.

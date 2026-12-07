@@ -6,8 +6,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.cash.sqldelight.coroutines.asFlow
+import app.cash.sqldelight.coroutines.mapToList
 import com.itera.pam.p7.db.AppDatabase
 import com.itera.pam.p7.db.Catatan
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 
 // Hands-on 2: SQLDelight — Insert & Query
@@ -18,20 +21,26 @@ import kotlinx.coroutines.flow.Flow
 class CatatanRepository(private val database: AppDatabase) {
 
     fun getAll(): Flow<List<Catatan>> {
-        // TODO 1: import app.cash.sqldelight.coroutines.asFlow dan
-        //         app.cash.sqldelight.coroutines.mapToList, lalu:
-        //         return database.catatanQueries.selectAll()
-        //             .asFlow()
-        //             .mapToList(kotlinx.coroutines.Dispatchers.Default)
-        TODO("Lengkapi getAll()")
+        // selectAll() dari Catatan.sq menghasilkan Query<Catatan>.
+        // asFlow() mengubahnya jadi Flow, dan mapToList() mengubah
+        // tiap emit menjadi List<Catatan>. Karena ini Flow, layar yang
+        // mengumpulkannya akan otomatis update setiap kali tabel berubah
+        // (tambah/hapus), tanpa perlu memanggil ulang getAll().
+        return database.catatanQueries.selectAll()
+            .asFlow()
+            .mapToList(Dispatchers.Default)
     }
 
     fun tambah(judul: String, isi: String) {
-        // TODO 2: database.catatanQueries.insertCatatan(judul, isi)
+        // insertCatatan() dari Catatan.sq:
+        // INSERT INTO Catatan(judul, isi) VALUES (?, ?)
+        database.catatanQueries.insertCatatan(judul, isi)
     }
 
     fun hapus(id: Long) {
-        // TODO 3: database.catatanQueries.deleteById(id)
+        // deleteById() dari Catatan.sq:
+        // DELETE FROM Catatan WHERE id = ?
+        database.catatanQueries.deleteById(id)
     }
 }
 

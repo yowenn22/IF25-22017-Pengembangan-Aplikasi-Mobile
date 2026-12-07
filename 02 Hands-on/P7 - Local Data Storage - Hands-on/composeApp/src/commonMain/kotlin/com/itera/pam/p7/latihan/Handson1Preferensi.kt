@@ -34,13 +34,17 @@ fun Handson1Screen(database: AppDatabase) {
     var jumlah by remember { mutableStateOf(0L) }
 
     LaunchedEffect(Unit) {
-        // TODO 1: baca nilai lama dengan
-        //         database.preferensiQueries.selectByKey(KEY_JUMLAH_DIBUKA)
-        //             .executeAsOneOrNull()?.prefValue?.toLongOrNull() ?: 0L
-        // TODO 2: hitung nilai baru = nilai lama + 1
-        // TODO 3: simpan nilai baru dengan
-        //         database.preferensiQueries.upsert(KEY_JUMLAH_DIBUKA, nilaiBaru.toString())
-        // TODO 4: update state `jumlah` dengan nilai baru tsb
+        // 1. Baca nilai lama. Kalau belum pernah disimpan, hasilnya null,
+        //    jadi pakai 0 sebagai nilai awal.
+        val nilaiLama = database.preferensiQueries.selectByKey(KEY_JUMLAH_DIBUKA)
+            .executeAsOneOrNull()?.toLongOrNull() ?: 0L
+        // 2. Hitung nilai baru = nilai lama + 1.
+        val nilaiBaru = nilaiLama + 1
+        // 3. Simpan nilai baru. `upsert` = INSERT OR REPLACE, jadi kalau
+        //    key-nya sudah ada, nilainya ditimpa; kalau belum ada, dibuat.
+        database.preferensiQueries.upsert(KEY_JUMLAH_DIBUKA, nilaiBaru.toString())
+        // 4. Update state `jumlah` dengan nilai baru, supaya layar ikut berubah.
+        jumlah = nilaiBaru
     }
 
     Column(modifier = Modifier.padding(16.dp)) {
