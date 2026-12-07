@@ -33,7 +33,13 @@ kotlin {
 
     sourceSets {
         val desktopMain by getting
-        val iosMain by getting
+        // Di Windows/Linux, target iOS dinonaktifkan Kotlin plugin sehingga
+        // source set "iosMain" tidak dibuat. Akses kondisional ini membuat
+        // proyek tetap bisa di-build di Windows, tanpa menghilangkan
+        // dukungan iOS saat di-build di macOS.
+        findByName("iosMain")?.dependencies {
+            implementation(libs.ktor.client.darwin)
+        }
 
         androidMain.dependencies {
             implementation(compose.preview)
@@ -54,9 +60,6 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.kotlinx.serialization.json)
-        }
-        iosMain.dependencies {
-            implementation(libs.ktor.client.darwin)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

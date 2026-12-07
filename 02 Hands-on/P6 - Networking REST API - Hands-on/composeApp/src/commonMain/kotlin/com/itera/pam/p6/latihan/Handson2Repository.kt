@@ -6,6 +6,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.client.plugins.ServerResponseException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,10 +26,60 @@ class UserRepository {
     suspend fun getUsers(): List<RemoteUser> = fetchUsers()
 }
 
-sealed class UiState {
-    data object Loading : UiState()
-    data class Success(val users: List<RemoteUser>) : UiState()
-    data class Error(val message: String) : UiState()
+// pesanUntuk: mengubah exception / kode status HTTP menjadi pesan Bahasa
+// Indonesia yang bisa langsung ditampilkan di layar. Dipakai di load()
+// saat fetch gagal, supaya layar Error tidak menampilkan pesan mentah
+// dari exception (misalnya "Unable to resolve host ...").
+//
+// Pemetaan yang dipakai:
+// - 404            -> "Tidak ditemukan"
+// - 401            -> sesi habis, minta login lagi
+// - 403            -> "Akses ditolak"
+// - 5xx            -> "Server sedang bermasalah, coba lagi nanti"
+// - gagal koneksi  -> "Tidak ada koneksi internet"
+// - selain itu     -> pesan bawaan exception, atau "Terjadi kesalahan"
+fun pesanUntuk(e: Throwable): String {
+    if (e is ClientRequestException) {
+        return when (e.response.status.value) {
+            404 -> "Tidak ditemukan"
+            401 -> "Sesi habis, silakan login lagi"
+            403 -> "Akses ditolak"
+            else -> "Permintaan gagal (kode ${e.response.status.value})"
+        }
+    }
+    if (e is ServerResponseException) {
+        return "Server sedang bermasalah, coba lagi nanti"
+    }
+    // Ktor tidak selalu membungkus gagal koneksi dalam tipe exception yang
+    // sama di semua platform, jadi yang dicek adalah isi pesannya.
+    // Mode pesawat di Android biasanya menghasilkan
+    // "Unable to resolve host \"jsonplaceholder.typicode.com\"".
+    val pesan = e.message.orEmpty()
+    if ("Unable to resolve host" in pesan ||
+        "Network is unreachable" in pesan ||
+        "No address associated" in pesan ||
+        "Failed to connect" in pesan
+    ) {
+        return "Tidak ada koneksi internet"
+    }
+    return e.message ?: "Terjadi kesalahan"
+}
+
+// Tantangan (Bagian 4 No. 2): UiState diubah dari sealed class menjadi
+// sealed interface. Yang berubah karena itu:
+// - Tiap turunan ditulis `: UiState`, bukan `: UiState()` — interface
+//   tidak punya constructor, jadi tidak ada tanda kurung.
+// - `data object Loading` tetap bisa dipakai, karena object boleh
+//   mengimplementasikan interface.
+// - `when (state)` di Handson3 tetap exhaustive tanpa else, karena
+//   compiler tetap tahu semua turunan UiState ada di file ini.
+// - Kalau nanti ditambah keadaan keempat (misalnya Kosong, seperti
+//   tantangan di Bagian 3), compiler langsung menunjuk semua `when`
+//   yang belum menangani keadaan baru itu.
+sealed interface UiState {
+    data object Loading : UiState
+    data class Success(val users: List<RemoteUser>) : UiState
+    data class Error(val message: String) : UiState
 }
 
 class UserListStateHolder(
@@ -37,12 +89,13 @@ class UserListStateHolder(
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     suspend fun load() {
-        // TODO 1: set _state.value ke UiState.Loading sebelum mulai fetch
-        // TODO 2: panggil repository.getUsers() di dalam try-catch
-        // TODO 3: jika berhasil, set _state.value ke UiState.Success(users)
-        // TODO 4: jika gagal (catch Exception e), set _state.value ke
-        //         UiState.Error(e.message ?: "Terjadi kesalahan")
-        TODO("Lengkapi load(): Loading -> try fetch -> Success/Error")
+        _state.value = UiState.Loading
+        try {
+            val users = repository.getUsers()
+            _state.value = UiState.Success(users)
+        } catch (e: Exception) {
+            _state.value = UiState.Error(pesanUntuk(e))
+        }
     }
 }
 
@@ -50,6 +103,6 @@ class UserListStateHolder(
 fun Handson2Screen() {
     Column(modifier = Modifier.padding(16.dp)) {
         Text("Hands-on 2: Repository Pattern & Loading State")
-        Text("Lengkapi TODO di UserListStateHolder.load(), lalu lihat Solusi 2 untuk contoh penggunaannya di Compose.")
+        Text("load() sudah lengkap: Loading -> try fetch -> Success/Error. Lihat Solusi 2 untuk contoh penggunaannya di Compose.")
     }
 }
